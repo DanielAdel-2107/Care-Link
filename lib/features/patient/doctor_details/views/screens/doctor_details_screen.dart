@@ -1,0 +1,322 @@
+import 'package:care_link/core/helper/launch_link.dart';
+import 'package:care_link/core/utilies/colors/app_colors.dart';
+import 'package:care_link/core/utilies/extensions/app_extensions.dart';
+import 'package:care_link/core/utilies/sizes/sized_config.dart';
+import 'package:care_link/core/utilies/styles/app_text_styles.dart';
+import 'package:care_link/features/auth/sign_up_as_doctor/models/doctor_model.dart';
+import 'package:care_link/features/patient/doctor_details/view_models/cubit/connect_with_doctor_cubit.dart';
+import 'package:care_link/features/patient/doctor_details/views/widgets/connect_button.dart';
+import 'package:care_link/features/patient/home/views/widgets/gradient_header.dart';
+import 'package:custom_quick_alert/custom_quick_alert.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+
+class DoctorProfileScreen extends StatelessWidget {
+  const DoctorProfileScreen({
+    super.key,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final args =
+        ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+    final doctor = DoctorModel.fromJson(args);
+    return Scaffold(
+      resizeToAvoidBottomInset: false,
+      body: DoctorProfileScreenBody(doctor: doctor),
+    );
+  }
+}
+
+class DoctorProfileScreenBody extends StatelessWidget {
+  const DoctorProfileScreenBody({
+    super.key,
+    required this.doctor,
+  });
+
+  final DoctorModel doctor;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<ConnectWithDoctorCubit, ConnectWithDoctorState>(
+      listener: (context, state) {
+         if (state is ConnectWithDoctorSuccess) {
+          context.popScreen();
+          CustomQuickAlert.success(
+            title: 'Success',
+            message: 'Connected with doctor successfully',
+          );
+        }
+        if (state is ConnectWithDoctorFailure) {
+          CustomQuickAlert.error(
+            title: 'Error',
+            message: state.message,
+          );
+        }
+      },
+      child: GradientHeader(
+        child: ListView(
+          padding: EdgeInsets.all(SizeConfig.width * 0.04),
+          children: [
+            _DoctorHeader(doctor: doctor),
+            SizedBox(height: SizeConfig.height * 0.025),
+            _DoctorDetailsCard(doctor: doctor),
+            SizedBox(height: SizeConfig.height * 0.025),
+            _ContactSection(
+              doctor: doctor,
+            ),
+            SizedBox(height: SizeConfig.height * 0.035),
+            ConnectButton(doctorId: doctor.id),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DoctorHeader extends StatelessWidget {
+  final DoctorModel doctor;
+
+  const _DoctorHeader({required this.doctor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(SizeConfig.width * 0.045),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.18),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: Colors.white.withOpacity(0.25)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+            ),
+            child: CircleAvatar(
+              radius: SizeConfig.width * 0.12,
+              backgroundImage: NetworkImage(doctor.doctor!.image),
+            ),
+          ),
+          SizedBox(width: SizeConfig.width * 0.04),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  doctor.doctor!.name,
+                  style: AppTextStyles.title20WhiteW500,
+                ),
+                SizedBox(height: 6),
+                Text(
+                  doctor.specialty.name,
+                  style: AppTextStyles.title14White,
+                ),
+                SizedBox(height: 8),
+                Row(
+                  children: [
+                    Icon(Icons.location_on_outlined,
+                        color: Colors.white70, size: 16),
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        doctor.hospital,
+                        style: AppTextStyles.title12WhiteW500,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/* ===================== DETAILS CARD ===================== */
+
+class _DoctorDetailsCard extends StatelessWidget {
+  final DoctorModel doctor;
+
+  const _DoctorDetailsCard({required this.doctor});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(SizeConfig.width * 0.05),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _InfoRow(
+            title: "Email",
+            value: doctor.doctor!.email,
+            icon: Icons.email_outlined,
+          ),
+          _Divider(),
+          _InfoRow(
+            title: "Phone",
+            value: doctor.doctor!.phone,
+            icon: Icons.phone_outlined,
+          ),
+          _Divider(),
+          _InfoRow(
+            title: "Specialty",
+            value: doctor.specialty.name,
+            icon: Icons.medical_services_outlined,
+          ),
+          _Divider(),
+          _InfoRow(
+            title: "About Doctor",
+            value: doctor.bio,
+            icon: Icons.info_outline,
+            isMultiline: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final bool isMultiline;
+
+  const _InfoRow({
+    required this.title,
+    required this.value,
+    required this.icon,
+    this.isMultiline = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: SizeConfig.height * 0.014),
+      child: Row(
+        crossAxisAlignment:
+            isMultiline ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+        children: [
+          Icon(icon, color: AppColors.kPrimaryColor),
+          SizedBox(width: SizeConfig.width * 0.03),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.title12Grey),
+                SizedBox(height: 4),
+                Text(
+                  value,
+                  style: AppTextStyles.title14Black,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Divider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Divider(
+      color: Colors.grey.shade300,
+      height: SizeConfig.height * 0.02,
+    );
+  }
+}
+
+/* ===================== CONTACT ===================== */
+
+class _ContactSection extends StatelessWidget {
+  final DoctorModel doctor;
+
+  const _ContactSection({required this.doctor});
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _ContactButton(
+          icon: Icons.phone,
+          label: "Call",
+          onTap: () {
+            launchUrlSocialMedia(url: "tel:${doctor.doctor!.phone}");
+          },
+        ),
+        _ContactButton(
+          icon: FontAwesomeIcons.whatsapp,
+          label: "WhatsApp",
+          onTap: () {
+            launchUrlSocialMedia(url: "https://wa.me/${doctor.doctor!.phone}");
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _ContactButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  const _ContactButton({
+    required this.icon,
+    required this.label,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Container(
+          margin: EdgeInsets.symmetric(horizontal: SizeConfig.width * 0.02),
+          padding: EdgeInsets.symmetric(
+            vertical: SizeConfig.height * 0.02,
+          ),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Icon(icon, color: AppColors.kPrimaryColor, size: 22),
+              SizedBox(height: 8),
+              Text(label, style: AppTextStyles.title14Black),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
